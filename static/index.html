@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0e1723">
   <title>서울 선거 라이브 | AI 뉴스룸</title>
-  <link rel="stylesheet" href="/static/style.css?v=progress-line-6px">
+  <link rel="stylesheet" href="/static/style.css?v=broadcast-chapters">
 </head>
 <body class="traffic-reference-ui-v1">
   <header class="site-header">
@@ -29,6 +29,33 @@
       data-src="https://www.youtube.com/embed/wxmV5xS3aWU?autoplay=1&amp;playsinline=1"
       allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
       referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    <nav id="broadcast-chapters" class="broadcast-chapters" aria-label="방송 주요 구간">
+      <button type="button" data-start="10"><span>0:10</span> 개표 결과</button>
+      <button type="button" data-start="37"><span>0:37</span> 쟁점1 새벽의 역전</button>
+      <button type="button" data-start="48"><span>0:48</span> 쟁점2 84표 차이, 광진구</button>
+      <button type="button" data-start="57"><span>0:57</span> 쟁점3 잠실 투표소에서 무슨 일이</button>
+      <button type="button" data-start="78"><span>1:18</span> 개표는 어떻게 흘러갔나</button>
+      <button type="button" data-start="82"><span>1:22</span> 개표 타임라인</button>
+      <button type="button" data-start="105"><span>1:45</span> 개표 라이브</button>
+      <button type="button" data-start="159"><span>2:39</span> 역전의 순간</button>
+      <button type="button" data-start="210"><span>3:30</span> 개표 완료</button>
+      <button type="button" data-start="211"><span>3:31</span> 개표 결과 정리</button>
+      <button type="button" data-start="228"><span>3:48</span> 자치구별 표심 분석</button>
+      <button type="button" data-start="270"><span>4:30</span> 25개 구 표차 순위</button>
+      <button type="button" data-start="343"><span>5:43</span> 자치구별 개표 결과 정리</button>
+      <button type="button" data-start="357"><span>5:57</span> 두 후보의 정책</button>
+      <button type="button" data-start="363"><span>6:03</span> 두 후보의 5대 공약</button>
+      <button type="button" data-start="531"><span>8:51</span> 두 후보의 핵심 공약 정리</button>
+      <button type="button" data-start="548"><span>9:08</span> 서울은 왜 뒤집혔나</button>
+      <button type="button" data-start="584"><span>9:44</span> 요인1 부동산 표심</button>
+      <button type="button" data-start="633"><span>10:33</span> 요인2 캠페인 전략</button>
+      <button type="button" data-start="675"><span>11:15</span> 요인3 세대, 젠더</button>
+      <button type="button" data-start="737"><span>12:17</span> 요인4 여론조사의 착시</button>
+      <button type="button" data-start="834"><span>13:54</span> 요인5 견제 심리</button>
+      <button type="button" data-start="871"><span>14:31</span> 요인 정리</button>
+      <button type="button" data-start="896"><span>14:56</span> 잠실 투표소, 무슨 일이 있었나</button>
+      <button type="button" data-start="1074"><span>17:54</span> 팩트체크 및 마무리</button>
+    </nav>
   </section>
   <div class="workspace-wrap">
     <nav class="workspace-nav" aria-label="작업 화면">
@@ -293,7 +320,7 @@
     </form>
   </dialog>
   <div id="replay-progress-line" hidden aria-hidden="true"></div>
-  <script src="/static/app.js?v=incident-progress-flash"></script>
+  <script src="/static/app.js?v=broadcast-chapters"></script>
   <script type="module" src="/static/count-history.js?v=incident-progress-flash"></script>
   <script type="module" src="/static/final-results.js?v=center-district-ranking"></script>
   <script type="module" src="/static/live-districts.js?v=smaller-district-labels"></script>
