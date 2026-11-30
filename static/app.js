@@ -1082,14 +1082,99 @@ editorPasswordForm.addEventListener("submit", async (event) => {
 
 const onAirToggle = byId("on-air-toggle");
 const broadcastView = byId("broadcast-view");
-const broadcastPlayer = byId("broadcast-player");
+let broadcastPlayer = byId("broadcast-player");
+const broadcastChapters = byId("broadcast-chapters");
 const broadcastBack = byId("broadcast-back");
 const workspace = document.querySelector(".workspace-wrap");
 let workspaceScroll = 0;
+let youtubeApi;
+let youtubePlayer;
+let youtubeReady = false;
+let pendingChapter;
+
+function loadBroadcastApi() {
+  if (window.YT?.Player) return Promise.resolve();
+  youtubeApi ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    window.onYouTubeIframeAPIReady = resolve;
+    script.src = "https://www.youtube.com/iframe_api";
+    script.addEventListener("error", reject, { once: true });
+    document.head.append(script);
+  });
+  return youtubeApi;
+}
+
+function seekBroadcastChapter(seconds) {
+  youtubePlayer.seekTo(seconds, true);
+  youtubePlayer.playVideo();
+}
+
+function openBroadcastPlayer() {
+  const iframe = broadcastPlayer;
+  const url = new URL(iframe.dataset.src);
+  url.searchParams.set("enablejsapi", "1");
+  url.searchParams.set("origin", window.location.origin);
+  iframe.src = url.href;
+  loadBroadcastApi().then(() => {
+    if (broadcastView.hidden || iframe !== broadcastPlayer) return;
+    youtubePlayer = new window.YT.Player(iframe, {
+      events: {
+        onReady(event) {
+          if (event.target !== youtubePlayer) return;
+          youtubeReady = true;
+          if (pendingChapter !== undefined) {
+            seekBroadcastChapter(pendingChapter);
+            pendingChapter = undefined;
+          }
+        },
+      },
+    });
+  }).catch(() => {
+    if (!broadcastView.hidden && iframe === broadcastPlayer && pendingChapter !== undefined) {
+      restartBroadcastAt(pendingChapter);
+      pendingChapter = undefined;
+    }
+  });
+}
+
+function restartBroadcastAt(seconds) {
+  const url = new URL(broadcastPlayer.dataset.src);
+  url.searchParams.set("start", seconds);
+  broadcastPlayer.src = url.href;
+}
+
+broadcastChapters.addEventListener("click", (event) => {
+  const chapter = event.target.closest("button[data-start]");
+  if (!chapter) return;
+  const seconds = Number(chapter.dataset.start);
+  if (youtubeReady) {
+    seekBroadcastChapter(seconds);
+    return;
+  }
+  pendingChapter = seconds;
+  const iframe = broadcastPlayer;
+  loadBroadcastApi().catch(() => {
+    if (!broadcastView.hidden && iframe === broadcastPlayer && pendingChapter === seconds) {
+      restartBroadcastAt(seconds);
+      pendingChapter = undefined;
+    }
+  });
+});
 
 function closeBroadcast(restoreWorkspace = false) {
   if (broadcastView.hidden) return;
-  broadcastPlayer.removeAttribute("src");
+  const nextPlayer = broadcastPlayer.cloneNode(false);
+  nextPlayer.removeAttribute("src");
+  if (youtubePlayer) {
+    youtubePlayer.destroy();
+  } else {
+    broadcastPlayer.remove();
+  }
+  broadcastView.prepend(nextPlayer);
+  broadcastPlayer = nextPlayer;
+  youtubePlayer = undefined;
+  youtubeReady = false;
+  pendingChapter = undefined;
   broadcastView.hidden = true;
   document.body.classList.remove("is-on-air");
   workspace.hidden = false;
@@ -1110,7 +1195,7 @@ onAirToggle.addEventListener("click", () => {
   broadcastView.hidden = false;
   document.body.classList.add("is-on-air");
   onAirToggle.setAttribute("aria-expanded", "true");
-  broadcastPlayer.src = broadcastPlayer.dataset.src;
+  openBroadcastPlayer();
   broadcastBack.focus({ preventScroll: true });
 });
 
