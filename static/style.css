@@ -2127,6 +2127,8 @@ body:not(.is-on-air) .broadcast-back,
 }
 
 .broadcast-view {
+  --chapter-rail-width: min(126px, 28%);
+  --chapter-rail-inset: 8px;
   position: relative;
   min-height: 0;
   background: #000;
@@ -2134,8 +2136,9 @@ body:not(.is-on-air) .broadcast-back,
 
 .broadcast-view iframe {
   display: block;
-  width: 100%;
+  width: calc(100% - 2 * var(--chapter-rail-width));
   height: 100%;
+  margin-inline: auto;
   border: 0;
 }
 
@@ -2143,40 +2146,54 @@ body:not(.is-on-air) .broadcast-back,
   position: absolute;
   z-index: 1;
   inset-block-start: 12px;
-  inset-inline-start: 12px;
+  inset-inline-start: var(--chapter-rail-inset);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  width: min(250px, 42%);
+  box-sizing: border-box;
+  width: calc(var(--chapter-rail-width) - 2 * var(--chapter-rail-inset));
   max-height: 75%;
-  gap: 6px;
   overflow-y: auto;
-  padding: 8px;
-  border: 1px solid rgba(143, 174, 195, 0.30);
-  border-radius: 10px;
-  background: rgba(14, 23, 35, 0.38);
-  backdrop-filter: blur(3px);
+  scrollbar-width: thin;
+  padding: 3px;
 }
 
 .broadcast-chapters button {
-  min-height: 40px;
-  padding: 6px 10px;
-  border: 1px solid rgba(143, 174, 195, 0.28);
-  border-radius: 6px;
-  background: rgba(22, 36, 52, 0.30);
+  display: grid;
+  grid-template-columns: 3.7em minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 3px;
+  min-height: 26px;
+  padding: 5px 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: #fff;
-  font-size: 11px;
+  font-size: 10px;
+  line-height: 1.35;
   text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .broadcast-chapters button:hover,
 .broadcast-chapters button:focus-visible {
-  border-color: #72eed6;
+  text-decoration: underline;
+}
+
+.broadcast-chapters button:focus-visible {
+  outline: 1px solid #72eed6;
+  outline-offset: -1px;
 }
 
 .broadcast-chapters button span {
-  margin-right: 5px;
   color: #72eed6;
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .broadcast-view iframe {
+    width: calc(100% - var(--chapter-rail-width));
+    margin-inline: var(--chapter-rail-width) 0;
+  }
 }
 
 .is-on-air .site-header {
