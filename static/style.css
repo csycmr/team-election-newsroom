@@ -2127,7 +2127,7 @@ body:not(.is-on-air) .broadcast-back,
 }
 
 .broadcast-view {
-  --chapter-rail-width: min(126px, 28%);
+  --chapter-rail-width: min(148px, 28%);
   --chapter-rail-inset: 8px;
   position: relative;
   min-height: 0;
@@ -2151,7 +2151,8 @@ body:not(.is-on-air) .broadcast-back,
   grid-template-columns: minmax(0, 1fr);
   box-sizing: border-box;
   width: calc(var(--chapter-rail-width) - 2 * var(--chapter-rail-inset));
-  max-height: 75%;
+  inset-block-end: 0;
+  align-content: start;
   overflow-y: auto;
   scrollbar-width: thin;
   padding: 3px;
