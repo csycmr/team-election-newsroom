@@ -238,10 +238,11 @@ document.addEventListener("count-replay", ({ detail: { kind, frame, next, deadli
 
 async function api(path, body, method = "GET") {
   const mutate = ["POST", "PUT", "PATCH", "DELETE"].includes(method);
+  const needsToken = mutate || path.split("?")[0].replace(/\/$/, "") === "/api/rag/answer";
   const requestOnce = async (token) => {
     const headers = {};
     if (body !== undefined) headers["Content-Type"] = "application/json";
-    if (mutate && token) headers["X-Newsroom-Token"] = token;
+    if (needsToken && token) headers["X-Newsroom-Token"] = token;
     const response = await fetch(path, {
       method, headers,
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -251,8 +252,8 @@ async function api(path, body, method = "GET") {
   };
   let token = sessionStorage.getItem("newsroom-team-token") || "";
   let { response, result } = await requestOnce(token);
-  if (mutate && response.status === 401 && result.detail === "TEAM_AUTH_REQUIRED") {
-    token = window.prompt("기사 작성·승인용 팀원 암호를 입력하세요.") || "";
+  if (needsToken && response.status === 401 && result.detail === "TEAM_AUTH_REQUIRED") {
+    token = window.prompt("기사 작성·승인 및 AI 호출용 팀원 암호를 입력하세요.") || "";
     if (!token) throw new Error("팀원 인증이 취소되었습니다.");
     ({ response, result } = await requestOnce(token));
     if (response.ok) sessionStorage.setItem("newsroom-team-token", token);

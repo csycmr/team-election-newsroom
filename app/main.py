@@ -38,12 +38,19 @@ app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 @app.middleware("http")
 async def guard_article_writes(request, call_next):
-    """Require a team token for article mutations on the public deployment."""
-    if request.url.path.startswith("/api/articles") and request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+    """Protect article mutations and paid RAG calls with the existing team token."""
+    path = request.url.path.rstrip("/")
+    article_write = (
+        path == "/api/articles" or path.startswith("/api/articles/")
+    ) and request.method in {"POST", "PUT", "PATCH", "DELETE"}
+    paid_rag = path == "/api/rag/answer" and bool(settings.openai_api_key)
+    if article_write or paid_rag:
         token = settings.newsroom_write_token
         if settings.app_mode == "production" and not token:
             return JSONResponse(status_code=503, content={"detail": "NEWSROOM_WRITE_TOKEN is missing"})
-        if token and not secrets.compare_digest(request.headers.get("X-Newsroom-Token", ""), token):
+        if token and not secrets.compare_digest(
+            request.headers.get("X-Newsroom-Token", "").encode("utf-8"), token.encode("utf-8")
+        ):
             return JSONResponse(status_code=401, content={"detail": "TEAM_AUTH_REQUIRED"})
     return await call_next(request)
 
@@ -56,7 +63,9 @@ def index():
 
 @app.post("/api/editor/unlock")
 def unlock_editor(password: str = Body(embed=True, max_length=128)):
-    if not secrets.compare_digest(password.encode("utf-8"), b"1234"):
+    if not settings.editor_password:
+        raise HTTPException(status_code=503, detail="EDITOR_PASSWORD is missing")
+    if not secrets.compare_digest(password.encode("utf-8"), settings.editor_password.encode("utf-8")):
         raise HTTPException(status_code=401, detail="비밀번호가 일치하지 않습니다.")
     return {"ok": True}
 

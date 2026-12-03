@@ -12,6 +12,7 @@ class Settings(BaseSettings):
 
     app_mode: str = "demo"
     newsroom_write_token: str = ""
+    editor_password: str = ""
     app_host: str = "127.0.0.1"
     app_port: int = 8000
     database_url: str = "sqlite:///data/processed/election_newsroom.db"
