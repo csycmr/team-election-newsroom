@@ -13,6 +13,7 @@ import csv
 import json
 import re
 import urllib.parse
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -32,6 +33,20 @@ def safe(s):
     return re.sub(r"[^0-9A-Za-z가-힣_-]", "_", s)
 
 
+def public_candidate_xml(blob: bytes) -> bytes:
+    """Keep only election/identity fields used by the public candidate dataset."""
+    fields = {
+        "num", "sgId", "sgTypecode", "huboid", "sggName", "sdName", "wiwName",
+        "giho", "jdName", "name", "status",
+    }
+    root = ET.fromstring(blob)
+    for item in root.findall(".//item"):
+        for field in list(item):
+            if field.tag not in fields:
+                item.remove(field)
+    return ET.tostring(root, encoding="utf-8", xml_declaration=True)
+
+
 def fetch_candidate_pages(key, election_id, kind, sido):
     all_items = []
     page = 1
@@ -41,7 +56,8 @@ def fetch_candidate_pages(key, election_id, kind, sido):
         if sido:
             params["sdName"] = sido
         url = CANDIDATE_URL + "?" + urllib.parse.urlencode(params)
-        blob = request_xml(url)
+        # Do not persist birth dates, residential addresses or unused personal profiles.
+        blob = public_candidate_xml(request_xml(url))
         RAW_CAND.mkdir(parents=True, exist_ok=True)
         raw_path = RAW_CAND / f"{election_id}_{kind}_{safe(sido or 'all')}_page{page}.xml"
         raw_path.write_bytes(blob)

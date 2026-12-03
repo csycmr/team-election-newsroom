@@ -243,11 +243,16 @@ async function api(path, body, method = "GET") {
     const headers = {};
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (needsToken && token) headers["X-Newsroom-Token"] = token;
-    const response = await fetch(path, {
-      method, headers,
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    });
-    const result = await response.json();
+    let response, result;
+    try {
+      response = await fetch(path, {
+        method, headers,
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+      result = await response.json();
+    } catch {
+      throw new Error("서버 응답을 확인하지 못했어요. 연결 상태를 확인한 뒤 다시 시도해 주세요.");
+    }
     return { response, result };
   };
   let token = sessionStorage.getItem("newsroom-team-token") || "";
@@ -259,7 +264,15 @@ async function api(path, body, method = "GET") {
     if (response.ok) sessionStorage.setItem("newsroom-team-token", token);
     else sessionStorage.removeItem("newsroom-team-token");
   }
-  if (!response.ok) throw new Error(result.detail || "요청을 처리할 수 없어요.");
+  if (!response.ok) {
+    const messages = {
+      TEAM_AUTH_REQUIRED: "팀원 암호를 확인한 뒤 다시 시도해 주세요.",
+      "NEWSROOM_WRITE_TOKEN is missing": "현재 기사 작성·승인과 AI 답변을 이용할 수 없어요. 운영자에게 문의해 주세요.",
+      "EDITOR_PASSWORD is missing": "현재 편집실을 이용할 수 없어요. 운영자에게 문의해 주세요.",
+    };
+    const detail = result.detail;
+    throw new Error(messages[detail] || (typeof detail === "string" ? detail : "입력 내용을 확인한 뒤 다시 시도해 주세요."));
+  }
   return result;
 }
 
@@ -1426,7 +1439,7 @@ document.addEventListener("count-history-select", (event) => {
     frames = data.filter(entry => entry.counted_rate !== null && entry.time_basis !== "simulated");
     draw();
   }).catch(error => {
-    byId("rate-trend").textContent = "개표 추이 로드 실패: " + error.message;
+    byId("rate-trend").textContent = "개표 추이를 불러오지 못했어요. 잠시 후 새로고침해 주세요.";
     byId("gap-trend").textContent = "데이터를 불러올 수 없습니다.";
   });
 })();
@@ -1567,7 +1580,7 @@ document.addEventListener("count-history-select", (event) => {
       if (!pick || step > pick.snapshot.step_id || (step === pick.snapshot.step_id && better(item, pick))) pick = item;
     }
     if (pick) show(pick.article_id, "속보", liveArticleTitle(pick), pick.article_id, false);
-    else show(`none-${currentStep}`, "속보", `${currentStep}단계 속보 기사를 뉴스룸에서 작성해 주세요.`, null, false);
+    else show(`none-${currentStep}`, "속보", "이 시점에 등록된 속보 기사가 없습니다. 개표 수치와 타임라인을 확인해 주세요.", null, false);
   }
 
   async function refreshLiveHeadlines() {
