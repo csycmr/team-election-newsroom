@@ -1,8 +1,9 @@
 # First deployment only. Run ONLY after approval of resources, costs and data import.
-# Uses existing gcloud login; creates no service-account keys or local secret files.
+# Uses existing gcloud login; local recovery credentials are Windows-user encrypted.
 param(
     [string]$Gcloud = 'gcloud',
-    [string]$Python = '.\.venv\Scripts\python.exe'
+    [string]$Python = '.\.venv\Scripts\python.exe',
+    [Security.SecureString]$EditorPassword
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
@@ -23,6 +24,31 @@ function Invoke-NewsroomGcloud {
 & $Python -c "from pathlib import Path; from scripts.migrate_sqlite_to_firestore import read_snapshot; s=read_snapshot(Path('data/processed/election_newsroom.db')); assert (len(s['articles']),len(s['audit_logs'])) == (6,10), 'Local data changed; review before deploying'"
 if ($LASTEXITCODE -ne 0) { throw 'Local import source check failed' }
 
+# Optional caller-supplied password: -EditorPassword (Read-Host -AsSecureString).
+# Otherwise generate it and immediately retain a DPAPI-encrypted recovery copy.
+# Export-Clixml SecureStrings can only be decrypted by this Windows user/machine.
+if (-not $IsWindows) { throw 'Credential recovery requires Windows DPAPI' }
+New-Item -ItemType Directory -Force exports | Out-Null
+$newsroomRecoveryPath = Join-Path (Get-Location) 'exports/newsroom-credentials.clixml'
+if (Test-Path -LiteralPath $newsroomRecoveryPath) {
+    if ($EditorPassword) { throw 'Recovery credentials already exist; do not overwrite them' }
+    $newsroomCredentials = Import-Clixml -LiteralPath $newsroomRecoveryPath
+} else {
+    if (-not $EditorPassword) {
+        $EditorPassword = ConvertTo-SecureString ([Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))) -AsPlainText -Force
+    }
+    $newsroomCredentials = [pscustomobject]@{
+        EditorPassword = $EditorPassword
+        NewsroomWriteToken = ConvertTo-SecureString ([Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))) -AsPlainText -Force
+    }
+    $newsroomCredentials | Export-Clixml -LiteralPath $newsroomRecoveryPath
+}
+$newsroomCredentials = Import-Clixml -LiteralPath $newsroomRecoveryPath
+if (-not [PSCredential]::new('editor', $newsroomCredentials.EditorPassword).GetNetworkCredential().Password) {
+    throw 'Encrypted editor password cannot be recovered by this Windows user'
+}
+Write-Host "Credentials retained with Windows user encryption: $newsroomRecoveryPath"
+
 Invoke-NewsroomGcloud services enable run.googleapis.com firestore.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com iam.googleapis.com
 $newsroomDatabases = Invoke-NewsroomGcloud firestore databases list --format=json | ConvertFrom-Json
 $newsroomDefault = $newsroomDatabases | Where-Object { $_.name.EndsWith('/databases/(default)') }
@@ -41,12 +67,13 @@ Invoke-NewsroomGcloud projects add-iam-policy-binding $newsroomProject "--member
 
 # Secret values travel via stdin, never command arguments or Git.
 $newsroomSecretsCode = @'
-import secrets, subprocess, sys
+import json, subprocess, sys
 from app.config import Settings
 s = Settings()
+provided = json.load(sys.stdin)
 values = {
-    "newsroom-write-token": s.newsroom_write_token or secrets.token_urlsafe(32),
-    "newsroom-editor-password": s.editor_password or secrets.token_urlsafe(20),
+    "newsroom-write-token": provided["write_token"],
+    "newsroom-editor-password": provided["editor_password"],
     "newsroom-openai-api-key": s.openai_api_key,
 }
 if not values["newsroom-openai-api-key"]:
@@ -57,7 +84,15 @@ for name, value in values.items():
         "--locations=us-central1", "--data-file=-", "--quiet"],
         input=value.encode("utf-8"), check=True)
 '@
-& $Python -c $newsroomSecretsCode $Gcloud
+$newsroomSecretInput = @{
+    write_token = [PSCredential]::new('newsroom', $newsroomCredentials.NewsroomWriteToken).GetNetworkCredential().Password
+    editor_password = [PSCredential]::new('editor', $newsroomCredentials.EditorPassword).GetNetworkCredential().Password
+} | ConvertTo-Json -Compress
+try {
+    $newsroomSecretInput | & $Python -c $newsroomSecretsCode $Gcloud
+} finally {
+    $newsroomSecretInput = $null
+}
 if ($LASTEXITCODE -ne 0) { throw 'Secret registration failed' }
 foreach ($newsroomSecret in @('newsroom-write-token', 'newsroom-editor-password', 'newsroom-openai-api-key')) {
     Invoke-NewsroomGcloud secrets add-iam-policy-binding $newsroomSecret "--member=serviceAccount:$newsroomRuntime" --role=roles/secretmanager.secretAccessor
