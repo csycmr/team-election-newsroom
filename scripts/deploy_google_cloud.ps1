@@ -49,7 +49,7 @@ if (-not [PSCredential]::new('editor', $newsroomCredentials.EditorPassword).GetN
 }
 Write-Host "Credentials retained with Windows user encryption: $newsroomRecoveryPath"
 
-Invoke-NewsroomGcloud services enable run.googleapis.com firestore.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com iam.googleapis.com
+Invoke-NewsroomGcloud services enable run.googleapis.com firestore.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com
 $newsroomDatabases = Invoke-NewsroomGcloud firestore databases list --format=json | ConvertFrom-Json
 $newsroomDefault = $newsroomDatabases | Where-Object { $_.name.EndsWith('/databases/(default)') }
 if ($newsroomDefault) {
