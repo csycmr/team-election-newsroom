@@ -4,6 +4,7 @@ apiVersion: serving.knative.dev/v1
 kind: Service
 metadata:
   name: election-newsroom
+  namespace: '985281980153'
 spec:
   template:
     metadata:
@@ -12,6 +13,7 @@ spec:
         autoscaling.knative.dev/maxScale: '1'
         run.googleapis.com/cpu-throttling: 'true'
     spec:
+      serviceAccountName: newsroom-run@seoul-election-live-517000.iam.gserviceaccount.com
       containerConcurrency: 40
       timeoutSeconds: 3600
       containers:
