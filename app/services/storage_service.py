@@ -6,6 +6,14 @@ from app.models import Article
 from app.services.time_service import now_seoul
 
 
+def create_storage(settings):
+    if settings.storage_backend == "firestore":
+        from app.services.firestore_storage import FirestoreStorage
+
+        return FirestoreStorage(settings.google_cloud_project, settings.firestore_database)
+    return Storage(settings.db_path)
+
+
 class Storage:
     def __init__(self, path: Path):
         self.path = path

@@ -1,0 +1,12 @@
+.gcloudignore
+.git
+.env
+.env.*
+.venv*
+**/__pycache__
+**/*.db
+**/*.db-*
+exports
+tests
+data/raw
+산출물

@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -16,6 +17,9 @@ class Settings(BaseSettings):
     app_host: str = "127.0.0.1"
     app_port: int = 8000
     database_url: str = "sqlite:///data/processed/election_newsroom.db"
+    storage_backend: Literal["sqlite", "firestore"] = "sqlite"
+    google_cloud_project: str = "seoul-election-live-517000"
+    firestore_database: str = "(default)"
 
     openai_api_key: str = ""
     openai_chat_model: str = "gpt-4.1-mini"

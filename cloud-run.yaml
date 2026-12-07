@@ -1,0 +1,48 @@
+# Preparation only. Replace IMAGE_URI with an image in seoul-election-live-517000.
+# Create the referenced secrets and Firestore indexes only after approval.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: election-newsroom
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: '0'
+        autoscaling.knative.dev/maxScale: '1'
+        run.googleapis.com/cpu-throttling: 'true'
+    spec:
+      containerConcurrency: 40
+      timeoutSeconds: 3600
+      containers:
+        - image: IMAGE_URI
+          ports:
+            - containerPort: 8080
+          resources:
+            limits:
+              cpu: '1'
+              memory: 512Mi
+          env:
+            - name: APP_MODE
+              value: production
+            - name: STORAGE_BACKEND
+              value: firestore
+            - name: GOOGLE_CLOUD_PROJECT
+              value: seoul-election-live-517000
+            - name: FIRESTORE_DATABASE
+              value: '(default)'
+            - name: NEWSROOM_WRITE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: newsroom-write-token
+                  key: latest
+            - name: EDITOR_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: newsroom-editor-password
+                  key: latest
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: newsroom-openai-api-key
+                  key: latest

@@ -20,11 +20,11 @@ from app.services.rag_service import LocalRAG, answer_question
 from app.services.replay_service import (
     COUNT_TIMELINE, FRAMES, REPLAY_DIR, TIMELINE_SNAPSHOTS, replay_snapshot, timeline_evidence,
 )
-from app.services.storage_service import Storage
+from app.services.storage_service import create_storage
 from app.services.time_service import now_seoul
 
 settings = get_settings()
-storage = Storage(settings.db_path)
+storage = create_storage(settings)
 rag = LocalRAG(
     ROOT / "data/sample/rag_documents.json",
     pledge_path=ROOT / "data/processed/pledges/pledges_20260603_all_3-4-11.json",
