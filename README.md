@@ -4,7 +4,7 @@
 
 **보도 기획 의도:** 밤사이 뒤바뀌는 선두와 자치구별 표심을 독자가 시간·지역별로 이해하고, 후보자의 공약을 원문으로 확인할 수 있도록 구성했습니다. 개표 숫자를 나열하는 데서 나아가 ‘언제 격차가 줄었는가’, ‘어디가 접전이었는가’를 지도·타임라인·선거 특집 영상으로 전달합니다. 현장 취재 실적이나 실제 언론사 송고 실적을 뜻하지 않습니다.
 
-**결과물:** [실제 서비스 — 서울선거라이브](https://team-election-newsroom-production.up.railway.app/) · [선거 특집 영상](https://www.youtube.com/watch?v=wxmV5xS3aWU). 웹앱의 ON AIR에서 개표 결과·새벽 역전·접전 지역·투표소 사건 등 주요 구간을 선택해 볼 수 있습니다.
+**결과물:** [실제 서비스 — 서울선거라이브](https://election-newsroom-985281980153.us-central1.run.app/) · [선거 특집 영상](https://www.youtube.com/watch?v=wxmV5xS3aWU). 웹앱의 ON AIR에서 개표 결과·새벽 역전·접전 지역·투표소 사건 등 주요 구간을 선택해 볼 수 있습니다.
 
 > **구현 범위 안내:** 서울시장 선거 개표 재생 및 서울 25개 자치구 최종 결과 시각화와 전국 후보자 공약 검색을 결합했습니다. 개표 재생의 일부 중간 프레임은 **시연용 재구성**이며, 공약은 **후보자가 제출한 계획**으로 실제 이행 여부를 뜻하지 않습니다. 기사 최종 송고를 자동화하는 서비스가 아닙니다.
 
@@ -249,7 +249,7 @@ erDiagram
 | 실시간 전송 | WebSocket |
 | 테스트 | pytest, FastAPI TestClient |
 | 버전 관리·협업 | Git, GitHub, VS Code |
-| 공개 시연 배포 | Railway, 영구 저장용 Volume |
+| 공개 시연 배포 | Google Cloud Run (이전 Railway 배포 기록은 7-2 참고) |
 
 의존성 버전은 `requirements.txt`를 기준으로 관리합니다. 환경변수는 `app/config.py`에서 읽으며 비밀 키는 Git에 커밋하지 않습니다.
 
@@ -273,9 +273,11 @@ py -3.14 -m venv .venv
 
 `.env.example`을 참고해 프로젝트 루트에 `.env`를 만들고 로컬 편집실 이용 시 `EDITOR_PASSWORD`를 설정합니다. `OPENAI_API_KEY`는 선택 사항이며 미설정 시 검색 원문·템플릿을 이용합니다. 실제 비밀번호·토큰은 README나 화면 캡처에 포함하지 않습니다.
 
-### 7-2. 공개 배포 (Railway)
+### 7-2. 공개 배포
 
-GitHub 저장소를 Railway 서비스에 연결합니다.
+현재 공개 시연 주소: [Google Cloud Run](https://election-newsroom-985281980153.us-central1.run.app/).
+
+아래는 이전 Railway 배포 환경의 설정 기록입니다. 현재 Cloud Run 설정과 동일하다는 의미는 아닙니다.
 
 | 설정 | 값·설명 |
 |---|---|
