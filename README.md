@@ -1,5 +1,17 @@
 # 서울선거라이브 | 데이터로 읽는 서울시장 선거
 
+![Python](https://img.shields.io/badge/Python-technology-23659b?style=flat-square) ![FastAPI](https://img.shields.io/badge/FastAPI-technology-23659b?style=flat-square) ![SQLite](https://img.shields.io/badge/SQLite-technology-23659b?style=flat-square) ![WebSocket](https://img.shields.io/badge/WebSocket-technology-23659b?style=flat-square) ![OpenAI](https://img.shields.io/badge/OpenAI-technology-23659b?style=flat-square) ![Google Cloud Run](https://img.shields.io/badge/Google%20Cloud%20Run-technology-23659b?style=flat-square)
+
+> 개표 흐름과 후보자 공약을 근거로 연결하는 선거 보도 뉴스룸
+
+| 지역 시각화 | 근거 자료 | 편집 흐름 |
+|:---:|:---:|:---:|
+| **서울 25개 자치구** | **후보자·공약·개표** | **팩트체크 → 사람 검토 → 승인** |
+
+![대표 화면](docs/images/election-dashboard.png)
+
+---
+
 2026년 제9회 전국동시지방선거 데이터를 활용해 **개표 상황 시각화 → 근거 검색(RAG) → 기사 초안 작성 → 팩트체크 → 사람 검토 → 편집장 승인**을 한 웹앱에서 시연하는 팀 프로젝트입니다.
 
 **보도 기획 의도:** 밤사이 뒤바뀌는 선두와 자치구별 표심을 독자가 시간·지역별로 이해하고, 후보자의 공약을 원문으로 확인할 수 있도록 구성했습니다. 개표 숫자를 나열하는 데서 나아가 ‘언제 격차가 줄었는가’, ‘어디가 접전이었는가’를 지도·타임라인·선거 특집 영상으로 전달합니다. 현장 취재 실적이나 실제 언론사 송고 실적을 뜻하지 않습니다.
@@ -10,14 +22,20 @@
 
 ## 목차
 
-1. [프로젝트 소개](#1-프로젝트-소개)
-2. [기능정의서](#2-기능정의서)
-3. [화면구성도](#3-화면구성도)
-4. [DB 설계](#4-db-설계)
-5. [데이터 수집 방법](#5-데이터-수집-방법)
-6. [개발 환경](#6-개발-환경)
-7. [실행 방법](#7-실행-방법)
-8. [테스트 항목](#8-테스트-항목)
+1. [1. 프로젝트 소개](#1-프로젝트-소개)
+2. [2. 기능정의서](#2-기능정의서)
+3. [3. 화면구성도](#3-화면구성도)
+4. [4. DB 설계](#4-db-설계)
+5. [5. 데이터 수집 방법](#5-데이터-수집-방법)
+6. [🛠 시스템 아키텍처와 배포 구조](#-시스템-아키텍처와-배포-구조)
+7. [📐 UI 가이드](#-ui-가이드)
+8. [🔑 데이터 식별자 규칙](#-데이터-식별자-규칙)
+9. [📂 프로그램 및 폴더 구조](#-프로그램-및-폴더-구조)
+10. [6. 개발 환경](#6-개발-환경)
+11. [7. 실행 방법](#7-실행-방법)
+12. [8. 테스트 항목](#8-테스트-항목)
+
+---
 
 ## 1. 프로젝트 소개
 
@@ -234,6 +252,84 @@ erDiagram
 **공개용 후보자 자료:** `data/raw/candidates/api/`의 XML 11개는 원응답에서 기능에 쓰지 않는 생년월일·주소·나이·성별·한자명·직업·학력·경력을 제거한 공개용 가공본입니다. 후보자 ID·이름·정당·선거 종류·선거구·시도·구시군·기호·등록 상태와 응답 집계 정보만 남겼습니다. 지역 분석에는 선거구 정보를 사용하므로 거주지 주소가 필요하지 않습니다. 수집기도 저장 전에 같은 필드만 남깁니다. 서비스의 공약 검색은 기존 최소화 CSV·공약 JSON을 사용하며 후보자 XML을 직접 서빙하지 않습니다. 기존 후보자 값과 공약·개표 분석 파일 14개의 동일성을 대조했습니다. 현재 파일의 최소화는 과거 Git 커밋이나 기존 공개 사본을 삭제하는 작업은 아닙니다.
 
 **그 밖의 공개 자료 점검:** 이전 텍스트 783개 검사에서 비밀 키·개인 연락처 패턴은 검출되지 않았고 DB·실제 `.env`는 추적되지 않습니다. 기존 PDF 7개(24쪽)의 추출 텍스트에서도 이메일·휴대전화·키 패턴은 검출되지 않았습니다. PDF 내부 이미지와 영상의 개인정보·제3자 권리는 텍스트 검사로 보증할 수 없습니다. 권리가 확인되지 않은 자료를 재사용 허가 완료로 표시하지 않습니다.
+
+## 🛠 시스템 아키텍처와 배포 구조
+
+```mermaid
+flowchart LR
+  NEC["선관위 OpenAPI"] --> C["수집·XML/CSV/JSON 처리"]
+  C --> D["원본·정제 데이터"]
+  B["브라우저 / 정적 UI"] <-->|"HTTP / WebSocket"| A["FastAPI"]
+  D --> A
+  A --> S["개표 재생·공약 검색·기사 서비스"]
+  S --> DB["SQLite / 로컬 코드 기준"]
+  S --> AI["OpenAI / 설정 시"]
+```
+
+```mermaid
+flowchart LR
+  U["독자·편집자"] --> CR["Google Cloud Run / 공개 시연"]
+  CR --> WEB["FastAPI + 정적 화면"]
+  WEB --> DATA["개표·공약 데이터"]
+  WEB --> AI["OpenAI / 설정 시"]
+  WEB --> STORE["기사·감사 로그 저장 계층"]
+```
+
+현재 공개 URL은 Cloud Run입니다. 저장소 기본 브랜치의 저장 계층은 SQLite 구현이며, 운영 영속 저장소·빌드 트리거 등은 이 코드만으로 확정하지 않습니다. 이전 Railway 설정은 아래 공개 배포 기록에서 별도로 확인할 수 있습니다.
+
+### 기술적 의사결정
+
+| 구현 | 설계 효과 |
+|---|---|
+| 시연용 개표 재생과 공식 최종 결과 구분 | 재구성 프레임을 실제 관측으로 오인하지 않도록 함 |
+| 근거 ID를 기사 객체에 포함 | 출처 추적과 검수에서 근거를 재사용 |
+| 상태 전이·감사 로그 | 기사 수정 후 재검증 및 사람 승인 분리 |
+| SQLite와 JSON payload | 현재 저장소 구현에서 기사 구조와 변경 이력을 분리 |
+
+## 📐 UI 가이드
+
+| 구분 | 구현 기준 |
+|---|---|
+| 화면·반응형 | 1000/850/760/640/620/480px 등 화면별 CSS 분기; 고정 해상도 없음 |
+| 레이아웃 | 작업 영역 최대 1400px, 상단 브랜드·탐색, 지도·개표·편집 화면 |
+| 색상 | 헤더 `#0e1723`, 민트 `#70edc8`, 주요 버튼 `#176b5c`, 구분선 `#dce5e4` |
+| 글꼴 | Pretendard, Noto Sans KR; 제목 Paperlogy |
+| 버튼·입력 | 기본 버튼 radius 8px/padding 10px 15px; 입력·버튼 공통 글꼴, focus outline 2px |
+| 간격 | 작업 영역 padding 30px 4% 100px; 내비게이션 gap 9px |
+| 상태 | draft/fact_checked/human_reviewed/approved/rejected, 팩트체크 pass/review_required/fail; 비활성 버튼 표시 |
+
+기준 코드: [static/style.css](static/style.css), [app/models.py](app/models.py).
+
+## 🔑 데이터 식별자 규칙
+
+| 식별자 | 실제 규칙 |
+|---|---|
+| `article_id` | `uuid4().hex`, 하이픈 없는 UUID 문자열 |
+| `audit_logs.id` | SQLite INTEGER PRIMARY KEY AUTOINCREMENT |
+| `audit_logs.article_id` | 기사 ID를 논리적으로 참조 (DB FK 제약 없음) |
+| `election_id`, `candidate_id`, `evidence_id` | 문자열; 데이터 모델별 식별자 |
+| `step_id` | 0 이상 정수인 개표 재생 단계 |
+
+[기사 생성](app/services/article_service.py) · [공약 기사 생성](app/services/pledge_article_service.py) · [저장소](app/services/storage_service.py) 기준.
+
+## 📂 프로그램 및 폴더 구조
+
+```text
+app/
+  main.py                 # HTTP·WebSocket·편집 API
+  config.py, models.py    # 실행 설정·데이터 모델
+  adapters/               # 외부 검색·스트림·CMS 연결
+  services/               # 개표 재생·공약 RAG·기사·검수·저장
+static/
+  index.html, style.css, app.js # 웹 UI
+  count-history.js, final-results.js, live-districts.js
+data/                     # 개표·후보자·공약 자료
+collect_candidates_and_pledges.py
+collect_seoul_mayor_results.py
+fetch_election_pledges.py # 공공데이터 수집
+docs/                     # 화면·API 안내
+tests/                    # 자동 테스트
+```
 
 ## 6. 개발 환경
 
