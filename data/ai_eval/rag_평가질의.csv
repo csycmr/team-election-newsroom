@@ -1,0 +1,8 @@
+case_id,index_name,question,expected_evidence_ids,expected_behavior,record_class,label_status,notes
+R01,replay,서울시장 개표율 99.54% 보도 집계는?,NEC-SEOUL-1,retrieve,reported,provisional,재생 근거 JSON의 99.54% 문서
+R02,replay,서울시장 개표율 100% 보도 집계는?,NEC-SEOUL-2,retrieve,reported,provisional,재생 근거 JSON의 최종 집계 문서
+R03,replay,서울시장 모의 개표 진행은 시연용인가?,REPLAY-SEOUL,retrieve,simulated,provisional,재생 근거 JSON의 시연 설명 문서
+R04,replay,선관위 공약 문서에서 교육감 정책은?,,no_pledge_in_replay,negative,provisional,재생 인덱스에 공약 문서가 없어야 함
+R05,pledge,서울 정원오 후보 공약은?,,candidate_filtered,pledge,needs_source_label,후보 ID와 해당 공약 근거 ID는 원본으로 확정
+R06,pledge,서울 오세훈 후보 공약은?,,candidate_filtered,pledge,needs_source_label,후보 ID와 해당 공약 근거 ID는 원본으로 확정
+R07,pledge,제주 홍길동 공약은?,,needs_manual_review,negative,needs_source_label,실제 공약 원본의 동명이인 존재 여부 확인 전 정답 단정 금지
