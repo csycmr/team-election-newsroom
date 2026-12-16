@@ -259,7 +259,7 @@ async function api(path, body, method = "GET") {
   let { response, result } = await requestOnce(token);
   if (needsToken && response.status === 401 && result.detail === "TEAM_AUTH_REQUIRED") {
     token = window.prompt("기사 작성·승인 및 AI 호출용 팀원 암호를 입력하세요.") || "";
-    if (!token) throw new Error("팀원 인증이 취소되었습니다.");
+    if (!token) throw Object.assign(new Error("팀원 인증이 취소되었습니다."), { code: "TEAM_AUTH_CANCELLED" });
     ({ response, result } = await requestOnce(token));
     if (response.ok) sessionStorage.setItem("newsroom-team-token", token);
     else sessionStorage.removeItem("newsroom-team-token");
@@ -271,7 +271,7 @@ async function api(path, body, method = "GET") {
       "EDITOR_PASSWORD is missing": "현재 편집실을 이용할 수 없어요. 운영자에게 문의해 주세요.",
     };
     const detail = result.detail;
-    throw new Error(messages[detail] || (typeof detail === "string" ? detail : "입력 내용을 확인한 뒤 다시 시도해 주세요."));
+    throw Object.assign(new Error(messages[detail] || (typeof detail === "string" ? detail : "입력 내용을 확인한 뒤 다시 시도해 주세요.")), { code: detail });
   }
   return result;
 }
@@ -1294,7 +1294,17 @@ showArticle = function(next) { originalShowArticle(next); syncWorkspaceCurrent()
         }
         messages.appendChild(sources);
       }
-    } catch(error) {responseBubble.textContent = error.message;}
+    } catch(error) {
+      if (["TEAM_AUTH_REQUIRED", "TEAM_AUTH_CANCELLED"].includes(error.code)) {
+        responseBubble.textContent = error.code === "TEAM_AUTH_REQUIRED"
+          ? "팀원 인증에 실패했습니다. 아래 질문을 다시 전송하면 팀원 토큰 입력창이 열립니다. 올바른 토큰을 입력해 주세요."
+          : "팀원 인증이 취소되었습니다. 아래 질문을 다시 전송하면 팀원 토큰을 입력할 수 있습니다.";
+        input.value = question;
+        input.focus();
+      } else {
+        responseBubble.textContent = error.message;
+      }
+    }
     finally {send.disabled=false;messages.scrollTop=messages.scrollHeight;}
   });
 })();
